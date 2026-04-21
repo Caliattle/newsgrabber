@@ -1,0 +1,38 @@
+# Runs every hour
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: summarize
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: summarize
+              image: newsgrabber-backend:latest
+              imagePullPolicy: Never
+              command: ["/bin/sh", "-c"]
+              args:
+                - python -m backend.jobs.summarize
+              env:
+                - name: DATABASE_URL
+                  value: postgresql+asyncpg://postgres:$(POSTGRES_PASSWORD)@postgres:5432/newsgrabber
+                - name: DATABASE_URL_SYNC
+                  value: postgresql+psycopg2://postgres:$(POSTGRES_PASSWORD)@postgres:5432/newsgrabber
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: newsgrabber-secrets
+                      key: POSTGRES_PASSWORD
+                - name: JWT_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      name: newsgrabber-secrets
+                      key: JWT_SECRET
+                - name: OLLAMA_BASE_URL
+                  value: "http://ollama:11434"
+                - name: OLLAMA_MODEL
+                  value: "llama3.2:3b"
+          restartPolicy: OnFailure
